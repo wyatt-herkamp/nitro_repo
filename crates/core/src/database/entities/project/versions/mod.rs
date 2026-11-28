@@ -59,8 +59,12 @@ pub struct DBProjectVersion {
     #[schema(value_type = VersionData)]
     pub extra: Json<VersionData>,
     /// When the version was created
-    pub updated_at: DateTime<FixedOffset>,
-    pub created_at: DateTime<FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub updated_at: jiff::Timestamp,
+    #[schema(value_type = String, format = DateTime)]
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    pub created_at: jiff::Timestamp,
 }
 impl ProjectVersionType for DBProjectVersion {
     fn id(&self) -> Uuid {

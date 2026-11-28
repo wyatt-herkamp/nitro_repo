@@ -50,40 +50,44 @@ pub mod sha256 {
 }
 pub mod duration_serde {
     pub mod as_seconds {
-        use chrono::Duration;
+        use jiff::SignedDuration;
         use serde::{Deserialize, Serialize, Serializer};
-        pub fn serialize<S>(duration: &Duration, serializer: S) -> Result<S::Ok, S::Error>
+        pub fn serialize<S>(duration: &SignedDuration, serializer: S) -> Result<S::Ok, S::Error>
         where
             S: Serializer,
         {
-            duration.num_seconds().serialize(serializer)
+            duration.as_secs().serialize(serializer)
         }
 
-        pub fn deserialize<'de, D>(deserializer: D) -> Result<Duration, D::Error>
+        pub fn deserialize<'de, D>(deserializer: D) -> Result<SignedDuration, D::Error>
         where
             D: serde::Deserializer<'de>,
         {
             let seconds = i64::deserialize(deserializer)?;
-            Ok(Duration::seconds(seconds))
+            Ok(SignedDuration::from_secs(seconds))
         }
     }
 
     pub mod as_days {
-        use chrono::Duration;
+        use jiff::SignedDuration;
         use serde::{Deserialize, Serialize, Serializer};
-        pub fn serialize<S>(duration: &Duration, serializer: S) -> Result<S::Ok, S::Error>
+
+        const SECONDS_PER_DAY: i64 = 86_400;
+        pub fn serialize<S>(duration: &SignedDuration, serializer: S) -> Result<S::Ok, S::Error>
         where
             S: Serializer,
         {
-            duration.num_days().serialize(serializer)
+            (duration.as_secs() / SECONDS_PER_DAY).serialize(serializer)
         }
 
-        pub fn deserialize<'de, D>(deserializer: D) -> Result<Duration, D::Error>
+        pub fn deserialize<'de, D>(deserializer: D) -> Result<SignedDuration, D::Error>
         where
             D: serde::Deserializer<'de>,
         {
             let days = i64::deserialize(deserializer)?;
-            Ok(Duration::days(days))
+            days.checked_mul(SECONDS_PER_DAY)
+                .map(SignedDuration::from_secs)
+                .ok_or_else(|| serde::de::Error::custom("duration in days is out of range"))
         }
     }
 }

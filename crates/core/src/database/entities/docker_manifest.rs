@@ -24,8 +24,12 @@ pub struct DBDockerManifest {
     /// The manifest this one is *about*, for the OCI referrers API.
     pub subject_digest: Option<String>,
     pub artifact_type: Option<String>,
-    pub updated_at: DateTime<FixedOffset>,
-    pub created_at: DateTime<FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub updated_at: jiff::Timestamp,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: jiff::Timestamp,
 }
 
 impl DBDockerManifest {

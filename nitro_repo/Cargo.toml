@@ -36,11 +36,10 @@ http-body = "1"
 
 http-body-util.workspace = true
 utoipa = { workspace = true, features = ["axum_extras"] }
-utoipa-scalar = { version = "0.3", features = ["axum"], optional = true }
+utoipa-scalar = { version = "0.4", features = ["axum"], optional = true }
 # TLS
 tokio-rustls = "0.26"
 rustls = { version = "0.23" }
-rustls-pemfile = { version = "2" }
 # Partly Web
 handlebars = { version = "6", features = ["rust-embed"] }
 # Database
@@ -54,7 +53,8 @@ toml.workspace = true
 # utils
 futures.workspace = true
 rust-embed = { version = "8", features = ["interpolate-folder-path"] }
-chrono.workspace = true
+jiff.workspace = true
+jiff-sqlx.workspace = true
 futures-util.workspace = true
 base64.workspace = true
 tokio.workspace = true
@@ -81,12 +81,12 @@ pin-project = "1"
 clap.workspace = true
 
 # Staging
-tempfile = "3"
+tempfile = { version = "3", optional = true }
 # `seed` builds fixture artifacts: a real `pom.xml`, and the `.md5` a Maven client uploads.
 md-5.workspace = true
 maven-rs.workspace = true
 # Bundling the frontend, and building fixture jars for `seed`.
-zip = { version = "8" }
+zip = { version = "9" }
 current_semver = "0.1"
 # Expanded by `current_semver!()` into a `semver::Version`.
 semver.workspace = true
@@ -100,9 +100,6 @@ nr-npm.workspace = true
 nr-docker.workspace = true
 nr-storage.workspace = true
 nr-aql.workspace = true
-tuxs-config-types = { git = "https://github.com/wyatt-herkamp/tuxs-config-types.git", features = [
-  "chrono",
-] }
 
 # Tracing
 tracing.workspace = true
@@ -110,20 +107,20 @@ tracing-subscriber.workspace = true
 tracing-appender.workspace = true
 
 # OpenTelemetry - Tracing framework
-tracing-opentelemetry = "0.33"
-opentelemetry = { version = "0.32", features = [] }
-opentelemetry_sdk = { version = "0.32", features = [
+tracing-opentelemetry = "0.34"
+opentelemetry = { version = "0.33", features = [] }
+opentelemetry_sdk = { version = "0.33", features = [
   "rt-tokio",
   "trace",
   "metrics",
   "logs",
 ] }
-opentelemetry-otlp = { version = "0.32", default-features = true, features = [
+opentelemetry-otlp = { version = "0.33", default-features = true, features = [
   "grpc-tonic",
   "http-proto",
   "http-json",
 ] }
-opentelemetry-appender-tracing = { version = "0.32" }
+opentelemetry-appender-tracing = { version = "0.33" }
 lettre = { version = "0.11", features = [
   "builder",
   "tokio1",
@@ -140,14 +137,14 @@ flate2 = "1.1.9"
 percent-encoding = "2.3.2"
 [features]
 default = ["utoipa-scalar"]
-frontend = []
+frontend = ["tempfile"]
 
 [lints]
 workspace = true
 
 
 [build-dependencies]
-zip = { version = "8" }
+zip = { version = "9" }
 
 walkdir = "2"
 anyhow = "1.0"

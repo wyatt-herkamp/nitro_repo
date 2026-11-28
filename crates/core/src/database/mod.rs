@@ -1,10 +1,12 @@
 pub mod entities;
 #[cfg(feature = "migrations")]
 pub mod migration;
-pub type DateTime = chrono::DateTime<chrono::FixedOffset>;
+pub type DateTime = jiff::Timestamp;
 mod config;
+mod time;
 
 pub use config::*;
+pub use time::*;
 
 #[derive(thiserror::Error, Debug)]
 pub enum DBError {
@@ -20,7 +22,7 @@ pub enum DBError {
 pub type DBResult<T> = Result<T, DBError>;
 
 pub mod prelude {
-    pub use chrono::{DateTime, FixedOffset, Local, NaiveDate};
+    pub use jiff::{SignedDuration, Timestamp};
     pub use pgsmith::prelude::*;
     pub use sqlx::{FromRow, PgPool, Postgres, QueryBuilder, postgres::PgRow, prelude::*};
     pub use tracing::{debug, error, info, instrument, trace, warn};

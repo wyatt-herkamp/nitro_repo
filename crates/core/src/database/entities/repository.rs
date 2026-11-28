@@ -39,8 +39,12 @@ pub struct DBRepositoryWithStorageName {
     pub repository_type: String,
     pub visibility: Visibility,
     pub active: bool,
-    pub updated_at: chrono::DateTime<chrono::FixedOffset>,
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub updated_at: jiff::Timestamp,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: jiff::Timestamp,
 }
 impl DBRepositoryWithStorageName {
     pub async fn get_all(database: &PgPool) -> Result<Vec<Self>, sqlx::Error> {
@@ -73,8 +77,12 @@ pub struct DBRepository {
     pub repository_type: String,
     pub visibility: Visibility,
     pub active: bool,
-    pub updated_at: DateTime<FixedOffset>,
-    pub created_at: DateTime<FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub updated_at: jiff::Timestamp,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: jiff::Timestamp,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, FromRow)]
 pub struct RepositoryLookup {
@@ -205,8 +213,10 @@ pub struct DBRepositoryConfig<T> {
     pub key: String,
     /// The Repository Config Value. This is the value that is stored for the key.
     pub value: Json<T>,
-    pub updated_at: chrono::DateTime<chrono::FixedOffset>,
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    pub updated_at: jiff::Timestamp,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    pub created_at: jiff::Timestamp,
 }
 pub type GenericDBRepositoryConfig = DBRepositoryConfig<Value>;
 impl DBRepositoryConfig<Value> {

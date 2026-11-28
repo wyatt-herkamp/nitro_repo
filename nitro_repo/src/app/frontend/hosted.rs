@@ -40,7 +40,7 @@ impl HostedFrontend {
             frontend_path,
             enabled: AtomicBool::new(true),
             routes: vec![],
-            handlebars: handlebars,
+            handlebars,
         };
         frontend.read_routes()?;
         Ok(frontend)
@@ -106,7 +106,7 @@ impl HostedFrontend {
                 }
             }
 
-            if (*file.name()).ends_with('/') {
+            if file.name()?.ends_with('/') {
                 debug!("File {} extracted to \"{}\"", i, outpath.display());
                 std::fs::create_dir_all(&outpath)?;
             } else {
@@ -116,10 +116,10 @@ impl HostedFrontend {
                     outpath.display(),
                     file.size()
                 );
-                if let Some(p) = outpath.parent() {
-                    if !p.exists() {
-                        std::fs::create_dir_all(p)?;
-                    }
+                if let Some(p) = outpath.parent()
+                    && !p.exists()
+                {
+                    std::fs::create_dir_all(p)?;
                 }
                 let mut outfile = File::create(&outpath)?;
                 io::copy(&mut file, &mut outfile)?;
@@ -143,12 +143,8 @@ impl HostedFrontend {
         path.exists()
     }
     pub fn get_path(&self, path: &str) -> PathBuf {
-        let path = if path.starts_with("/") {
-            &path[1..]
-        } else {
-            path
-        };
-        self.frontend_path.join(path)
+        self.frontend_path
+            .join(path.strip_prefix('/').unwrap_or(path))
     }
 
     pub fn get_index_file(&self, site: &NitroRepo) -> Result<Vec<u8>, FrontendError> {
@@ -191,12 +187,16 @@ pub async fn frontend_request(
     let path = request.uri().path();
     debug!(?path, "Frontend Request");
 
-    if path.eq("/") || path.eq("") || path.eq("/index.html") || (!frontend.does_path_exist(path)) {
+    if path.eq("/")
+        || path.is_empty()
+        || path.eq("/index.html")
+        || (!frontend.does_path_exist(path))
+    {
         if should_return_404(path) {
             return Ok(ResponseBuilder::not_found().empty());
         }
         let status_code = if path.eq("/")
-            || path.eq("")
+            || path.is_empty()
             || frontend
                 .routes
                 .iter()
@@ -292,10 +292,10 @@ impl TryFrom<String> for FrontendRoute {
         let mut has_catch_all = false;
         let mut parts = Vec::with_capacity(split_parts.size_hint().0);
         for part in split_parts {
-            if part.starts_with(':') {
+            if let Some(stripped) = part.strip_prefix(':') {
                 let optional = part.ends_with('?');
                 let catch_all = part.contains("(.*)");
-                let key = part[1..].trim_end_matches('?').replace("(.*)", "");
+                let key = stripped.trim_end_matches('?').replace("(.*)", "");
                 let key = if key.contains("(") {
                     let mut new_key = String::with_capacity(part.len() - 2);
                     let mut found_paren = false;

@@ -39,8 +39,8 @@ use std::{
     sync::Arc,
 };
 
-use chrono::{DateTime, FixedOffset, Local};
 use futures::future::BoxFuture;
+use jiff::Timestamp;
 use nr_core::storage::{FileHashes, SerdeMime, StoragePath};
 use serde::{Deserialize, Serialize};
 use tokio::io::AsyncWriteExt;
@@ -197,7 +197,7 @@ impl FileSystemV2Inner {
         repository_meta: RepositoryMeta,
     ) -> Result<(), FsV2StorageError> {
         tokio::fs::create_dir_all(directory).await?;
-        let now = Local::now().fixed_offset();
+        let now = Timestamp::now();
         let meta_path = Self::directory_meta_path(directory);
 
         let created = match AsyncTuxObject::open_optional(&meta_path).await? {
@@ -210,10 +210,10 @@ impl FileSystemV2Inner {
         let mut options = CreateOptions::new().with_sync(self.config.sync);
         options
             .metadata
-            .insert(MetaKey::from(meta_keys::CREATED), ValueType::from(created));
+            .insert(MetaKey::from(meta_keys::CREATED), datetime_value(created));
         options
             .metadata
-            .insert(MetaKey::from(meta_keys::MODIFIED), ValueType::from(now));
+            .insert(MetaKey::from(meta_keys::MODIFIED), datetime_value(now));
         options.tags = repository_meta_tags(&repository_meta)?;
 
         let writer = AsyncTuxObject::create(&meta_path, options).await?;
@@ -241,7 +241,7 @@ impl FileSystemV2Inner {
                 Some(object) => timestamps_from(object.metadata()),
                 None => (None, None),
             };
-            let modified = modified.unwrap_or_else(|| Local::now().fixed_offset());
+            let modified = modified.unwrap_or_else(Timestamp::now);
             return Ok(Some(StorageFileMeta {
                 name,
                 file_type: FileType::Directory(DirectoryFileType {
@@ -257,7 +257,7 @@ impl FileSystemV2Inner {
         };
         let metadata = object.metadata();
         let (created, modified) = timestamps_from(metadata);
-        let modified = modified.unwrap_or_else(|| Local::now().fixed_offset());
+        let modified = modified.unwrap_or_else(Timestamp::now);
         Ok(Some(StorageFileMeta {
             name,
             file_type: FileType::File(FileFileType {
@@ -333,16 +333,22 @@ fn repository_meta_from_tags(tags: &Tags) -> RepositoryMeta {
 fn read_datetime(
     metadata: &tux_io_encoding::MetadataMap,
     key: &http::HeaderName,
-) -> Option<DateTime<FixedOffset>> {
+) -> Option<Timestamp> {
     match metadata.get_header(key) {
-        Some(ValueType::RawDateTime(raw)) => DateTime::try_from(*raw).ok(),
+        Some(ValueType::RawDateTime(raw)) => jiff::ZonedDateTime::try_from(*raw)
+            .ok()
+            .map(|zoned| zoned.timestamp()),
         _ => None,
     }
 }
 
+fn datetime_value(timestamp: Timestamp) -> ValueType {
+    ValueType::from(timestamp.to_zoned_datetime(jiff::tz::TimeZone::UTC))
+}
+
 fn timestamps_from(
     metadata: &tux_io_encoding::MetadataMap,
-) -> (Option<DateTime<FixedOffset>>, Option<DateTime<FixedOffset>>) {
+) -> (Option<Timestamp>, Option<Timestamp>) {
     (
         read_datetime(metadata, &meta_keys::CREATED),
         read_datetime(metadata, &meta_keys::MODIFIED),
@@ -426,7 +432,7 @@ impl Storage for FileSystemV2Storage {
             .ok_or_else(|| FsV2StorageError::NoParentDirectory(location.clone()))?;
         tokio::fs::create_dir_all(parent).await?;
 
-        let now = Local::now().fixed_offset();
+        let now = Timestamp::now();
         // Carry forward whatever the previous version of this artifact recorded, so an overwrite
         // does not reset the creation time or drop the project ids Maven attached to the path.
         let (created, existing_repository_meta, already_exists) =
@@ -449,10 +455,10 @@ impl Storage for FileSystemV2Storage {
             .with_compression(self.config.compression.into());
         options
             .metadata
-            .insert(MetaKey::from(meta_keys::CREATED), ValueType::from(created));
+            .insert(MetaKey::from(meta_keys::CREATED), datetime_value(created));
         options
             .metadata
-            .insert(MetaKey::from(meta_keys::MODIFIED), ValueType::from(now));
+            .insert(MetaKey::from(meta_keys::MODIFIED), datetime_value(now));
         if let Some(mime) = mime_guess::from_path(&path).first() {
             options.metadata.insert(
                 MetaKey::from(meta_keys::CONTENT_TYPE),
@@ -696,7 +702,7 @@ impl Storage for FileSystemV2Storage {
             Some(object) => timestamps_from(object.metadata()),
             None => (None, None),
         };
-        let modified = modified.unwrap_or_else(|| Local::now().fixed_offset());
+        let modified = modified.unwrap_or_else(Timestamp::now);
         Ok(Some(VecDirectoryListStream::new(
             files.clone(),
             StorageFileMeta {

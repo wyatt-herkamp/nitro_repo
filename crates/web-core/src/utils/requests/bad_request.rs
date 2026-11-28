@@ -17,7 +17,7 @@ pub enum BadRequestErrors {
     #[error("Invalid Header: {0}")]
     InvalidHeader(#[from] ToStrError),
     #[error("Invalid Header Time: {0}")]
-    InvalidHeaderTime(#[from] chrono::ParseError),
+    InvalidHeaderTime(#[from] jiff::Error),
     #[error(transparent)]
     InvalidAuthorizationHeader(#[from] InvalidAuthorizationHeader),
     #[error("{0}")]

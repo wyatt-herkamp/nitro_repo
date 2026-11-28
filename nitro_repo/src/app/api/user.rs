@@ -205,7 +205,7 @@ pub async fn login(
             return Ok(err.into_response());
         }
     };
-    let duration = chrono::Duration::days(1);
+    let duration = jiff::SignedDuration::from_hours(24);
     let user_agent = user_agent.to_string();
     let ip = addr.ip().to_string();
     let session = site

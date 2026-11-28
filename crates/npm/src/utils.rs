@@ -14,10 +14,22 @@ use super::{
 };
 
 pub mod npm_time {
-    use chrono::{DateTime, FixedOffset};
+    use jiff::Timestamp;
 
-    pub fn format_date_time(date_time: &DateTime<FixedOffset>) -> String {
-        date_time.format("%Y-%m-%dT%H:%M:%S.%3fZ").to_string()
+    /// npm clients expect UTC with exactly three fractional digits.
+    pub fn format_date_time(date_time: &Timestamp) -> String {
+        date_time.strftime("%Y-%m-%dT%H:%M:%S.%3fZ").to_string()
+    }
+
+    #[cfg(test)]
+    mod tests {
+        #[test]
+        fn three_fractional_digits_in_utc() {
+            let time: jiff::Timestamp = "2024-01-02T03:04:05.6789-05:00".parse().unwrap();
+            assert_eq!(super::format_date_time(&time), "2024-01-02T08:04:05.678Z");
+            let whole: jiff::Timestamp = "2024-01-02T03:04:05Z".parse().unwrap();
+            assert_eq!(super::format_date_time(&whole), "2024-01-02T03:04:05.000Z");
+        }
     }
 }
 pub trait NpmRegistryExt: Repository {

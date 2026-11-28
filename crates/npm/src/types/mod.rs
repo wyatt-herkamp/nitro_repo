@@ -1,8 +1,8 @@
 pub mod request;
 
 use ahash::HashMap;
-use chrono::{DateTime, FixedOffset};
 use http::HeaderName;
+use jiff::Timestamp;
 use request::PublishVersion;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -63,7 +63,7 @@ pub struct NpmRegistryPackageResponse {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NPMRegistryPackageTime {
     pub created: String,
-    pub modified: DateTime<FixedOffset>,
+    pub modified: Timestamp,
     #[serde(flatten)]
     pub versions: HashMap<String, String>,
 }

@@ -386,7 +386,9 @@ impl Seeder {
             // `mvn install` produces, and deploying that leaves the snapshot metadata with nothing
             // to describe. Two builds go up so `<snapshotVersions>` has more than one to pick from.
             let builds: Vec<Option<String>> = if version.ends_with("-SNAPSHOT") {
-                let stamp = chrono::Local::now().format("%Y%m%d.%H%M%S").to_string();
+                let stamp = jiff::ZonedDateTime::now()
+                    .strftime("%Y%m%d.%H%M%S")
+                    .to_string();
                 vec![Some(format!("{stamp}-1")), Some(format!("{stamp}-2"))]
             } else {
                 vec![None]

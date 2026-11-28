@@ -166,9 +166,13 @@ pub struct DBProject {
     /// The path to the project in the repository
     pub path: String,
     /// Last time the project was updated. This is updated when a new version is added
-    pub updated_at: chrono::DateTime<chrono::FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub updated_at: jiff::Timestamp,
     /// When the project was created
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: jiff::Timestamp,
 }
 
 impl ProjectDBType for DBProject {
@@ -226,8 +230,10 @@ pub struct ProjectResponse {
     pub latest_release: Option<String>,
     /// Newest version that is not a stable release.
     pub latest_pre_release: Option<String>,
-    pub updated_at: chrono::DateTime<chrono::FixedOffset>,
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    #[schema(value_type = String, format = DateTime)]
+    pub updated_at: jiff::Timestamp,
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: jiff::Timestamp,
 }
 
 impl ProjectResponse {

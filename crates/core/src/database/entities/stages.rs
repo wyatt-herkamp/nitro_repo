@@ -11,7 +11,9 @@ pub struct DBStage {
     #[schema(value_type = crate::utils::utopia::AnyType)]
     pub stage_state: Json<Value>,
     pub created_by: i32,
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: jiff::Timestamp,
 }
 
 impl DBStage {
@@ -60,7 +62,9 @@ pub struct DBStageFile {
     pub id: Uuid,
     pub stage: Uuid,
     pub file_name: String,
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: jiff::Timestamp,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NewDBStage {

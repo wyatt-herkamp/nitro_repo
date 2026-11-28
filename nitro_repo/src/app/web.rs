@@ -1,6 +1,4 @@
 use std::{
-    fs::File,
-    io::BufReader,
     net::SocketAddr,
     path::{Path, PathBuf},
     sync::Arc,
@@ -17,8 +15,10 @@ use futures_util::pin_mut;
 use http::{HeaderName, HeaderValue};
 use hyper::body::Incoming;
 use hyper_util::rt::{TokioExecutor, TokioIo};
-use rustls::ServerConfig;
-use rustls_pemfile::{certs, pkcs8_private_keys};
+use rustls::{
+    ServerConfig,
+    pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer, pem::PemObject},
+};
 use tokio::{net::TcpListener, signal};
 use tokio_rustls::TlsAcceptor;
 use tower_http::set_header::SetResponseHeaderLayer;
@@ -242,18 +242,12 @@ fn rustls_server_config(
     key: impl AsRef<Path>,
     cert: impl AsRef<Path>,
 ) -> anyhow::Result<Arc<ServerConfig>> {
-    let mut key_reader = BufReader::new(File::open(key).unwrap());
-    let mut cert_reader = BufReader::new(File::open(cert).unwrap());
-
-    let cert_chain = certs(&mut cert_reader).collect::<Result<Vec<_>, _>>()?;
-    let mut keys = pkcs8_private_keys(&mut key_reader).collect::<Result<Vec<_>, _>>()?;
+    let cert_chain = CertificateDer::pem_file_iter(cert)?.collect::<Result<Vec<_>, _>>()?;
+    let key = PrivatePkcs8KeyDer::from_pem_file(key)?;
 
     let mut config = ServerConfig::builder()
         .with_no_client_auth()
-        .with_single_cert(
-            cert_chain,
-            rustls::pki_types::PrivateKeyDer::Pkcs8(keys.remove(0)),
-        )?;
+        .with_single_cert(cert_chain, PrivateKeyDer::Pkcs8(key))?;
 
     config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
 

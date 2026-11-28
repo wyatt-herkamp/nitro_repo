@@ -97,6 +97,7 @@ pub struct TestInfoEntry {
     pub id: i32,
     pub function_path: String,
     pub run_successfully: Option<bool>,
+    #[sqlx(try_from = "crate::database::OptionalTimestamp")]
     pub started_at: Option<DateTime>,
 }
 impl TestInfoEntry {

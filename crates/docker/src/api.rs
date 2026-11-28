@@ -17,7 +17,7 @@ use axum::{
     extract::{Query, State},
     response::Response,
 };
-use chrono::{Duration, Local};
+use jiff::{SignedDuration, Timestamp};
 use nr_core::{
     database::entities::user::auth_token::NewRepositoryToken, user::permissions::RepositoryActions,
 };
@@ -31,7 +31,7 @@ use utoipa::{OpenApi, ToSchema};
 ///
 /// Long enough for a large push to finish, short enough that a token scraped out of a CI log is not
 /// a standing key. Docker re-requests one whenever it gets a 401, so a short life is invisible.
-const TOKEN_LIFETIME: Duration = Duration::minutes(30);
+const TOKEN_LIFETIME: SignedDuration = SignedDuration::from_mins(30);
 
 #[derive(OpenApi)]
 #[openapi(paths(token), components(schemas(TokenResponse)))]
@@ -96,7 +96,7 @@ pub async fn token(
     };
     let repository = resolve_repository(&state, image.as_deref(), &parts).await;
 
-    let expires_at = Local::now().fixed_offset() + TOKEN_LIFETIME;
+    let expires_at = Timestamp::now() + TOKEN_LIFETIME;
     let source = format!(
         "Docker client ({})",
         query.service.as_deref().unwrap_or("-")
@@ -121,8 +121,8 @@ pub async fn token(
     Ok(ResponseBuilder::ok().json(&TokenResponse {
         access_token: secret.clone(),
         token: secret,
-        expires_in: TOKEN_LIFETIME.num_seconds(),
-        issued_at: Local::now().fixed_offset().to_rfc3339(),
+        expires_in: TOKEN_LIFETIME.as_secs(),
+        issued_at: Timestamp::now().to_string(),
     }))
 }
 

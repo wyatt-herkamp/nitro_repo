@@ -1,7 +1,7 @@
 use std::{fmt::Display, str::FromStr};
 
 use serde::{Deserialize, Serialize, de::Visitor};
-use tuxs_config_types::size_config::{ConfigSize, Unit as SizeUnit};
+use super::{ConfigSize, SizeUnit};
 
 use super::ConfigError;
 
@@ -20,33 +20,10 @@ pub enum MaxUpload {
 impl From<MaxUpload> for axum::extract::DefaultBodyLimit {
     fn from(value: MaxUpload) -> Self {
         match value {
-            MaxUpload::Limit(size) => axum::extract::DefaultBodyLimit::max(as_bytes(size)),
+            MaxUpload::Limit(size) => axum::extract::DefaultBodyLimit::max(size.as_bytes()),
             MaxUpload::Unlimited => axum::extract::DefaultBodyLimit::disable(),
         }
     }
-}
-
-/// A configured size in bytes.
-///
-/// This used to read `size.size`, which is the bare number with the unit thrown away — so the
-/// default `100MiB` configured a limit of one hundred *bytes*, and the server answered `413` to
-/// every request carrying a body, including creating a repository.
-///
-/// `ConfigSize::get_as_bytes()` is the obvious replacement and is also wrong: `tuxs-config-types`
-/// declares `Unit::Mebibytes = 1024 * 2`, so it multiplies by 2048 rather than 1048576. The
-/// multiplier is therefore computed here until that is fixed upstream. `Unit` is `#[non_exhaustive]`,
-/// so an unrecognised unit falls back to bytes — the conservative direction, since a too-small
-/// limit refuses uploads loudly while a too-large one silently accepts what the operator meant to
-/// cap.
-fn as_bytes(size: ConfigSize) -> usize {
-    let multiplier = if size.unit.is_mebibytes() {
-        1024 * 1024
-    } else if size.unit.is_kibibytes() {
-        1024
-    } else {
-        1
-    };
-    size.size.saturating_mul(multiplier)
 }
 impl Default for MaxUpload {
     fn default() -> Self {
@@ -212,7 +189,7 @@ mod tests {
     #[test]
     fn the_limit_is_in_bytes_not_in_whatever_unit_was_written() {
         let limit = |value: &str| match MaxUpload::from_str(value).unwrap() {
-            MaxUpload::Limit(size) => as_bytes(size),
+            MaxUpload::Limit(size) => size.as_bytes(),
             MaxUpload::Unlimited => panic!("expected a limit"),
         };
 
@@ -223,7 +200,7 @@ mod tests {
         let MaxUpload::Limit(default) = MaxUpload::default() else {
             panic!("expected a limit");
         };
-        assert_eq!(as_bytes(default), 100 * 1024 * 1024);
+        assert_eq!(default.as_bytes(), 100 * 1024 * 1024);
     }
 
     #[test]

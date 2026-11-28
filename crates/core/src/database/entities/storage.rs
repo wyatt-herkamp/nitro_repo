@@ -79,8 +79,12 @@ pub struct DBStorageNoConfig {
     pub storage_type: String,
     pub name: StorageName,
     pub active: bool,
-    pub updated_at: chrono::DateTime<chrono::FixedOffset>,
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub updated_at: jiff::Timestamp,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: jiff::Timestamp,
 }
 impl TableQuery for DBStorageNoConfig {
     type Table = DBStorage;
@@ -109,8 +113,12 @@ pub struct DBStorage {
     #[schema(value_type = crate::utils::utopia::AnyType)]
     pub config: Json<Value>,
     pub active: bool,
-    pub updated_at: chrono::DateTime<chrono::FixedOffset>,
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub updated_at: jiff::Timestamp,
+    #[schema(value_type = String, format = DateTime)]
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    pub created_at: jiff::Timestamp,
 }
 
 impl StorageDBType for DBStorage {

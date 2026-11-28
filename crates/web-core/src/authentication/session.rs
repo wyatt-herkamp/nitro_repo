@@ -8,8 +8,8 @@ use std::{
 };
 
 use axum::response::{IntoResponse, Response};
-use chrono::{DateTime, Duration, FixedOffset, Local};
 use http::StatusCode;
+use jiff::{SignedDuration, Timestamp};
 use rand::{RngExt, distr::Alphanumeric};
 use redb::{
     CommitError, Database, Error, ReadableDatabase, ReadableTable, ReadableTableMetadata,
@@ -42,7 +42,7 @@ pub enum SessionError {
     #[error(transparent)]
     CommitError(#[from] CommitError),
     #[error("Could not parse DateTime: {0}")]
-    DateTimeParseError(#[from] chrono::ParseError),
+    DateTimeParseError(#[from] jiff::Error),
 }
 impl IntoResponse for SessionError {
     fn into_response(self) -> axum::response::Response {
@@ -65,16 +65,16 @@ impl IntoErrorResponse for SessionError {
 #[derive(Debug, Deserialize, Serialize, Clone)]
 pub struct SessionManagerConfig {
     #[serde(with = "nr_core::utils::duration_serde::as_seconds")]
-    pub lifespan: Duration,
+    pub lifespan: SignedDuration,
     #[serde(with = "nr_core::utils::duration_serde::as_seconds")]
-    pub cleanup_interval: Duration,
+    pub cleanup_interval: SignedDuration,
     pub database_location: PathBuf,
 }
 impl Default for SessionManagerConfig {
     fn default() -> Self {
         Self {
-            lifespan: Duration::days(1),
-            cleanup_interval: Duration::hours(1),
+            lifespan: SignedDuration::from_hours(24),
+            cleanup_interval: SignedDuration::from_hours(1),
             database_location: get_current_directory().join("sessions.redb"),
         }
     }
@@ -87,8 +87,10 @@ pub struct Session {
     pub session_id: String,
     pub user_agent: String,
     pub ip_address: String,
-    pub expires: DateTime<FixedOffset>,
-    pub created: DateTime<FixedOffset>,
+    #[schema(value_type = String, format = DateTime)]
+    pub expires: jiff::Timestamp,
+    #[schema(value_type = String, format = DateTime)]
+    pub created: jiff::Timestamp,
 }
 /// A tuple of (user_id, session_id, expires, created)
 pub type SessionTuple<'value> = (i32, &'value str, &'value str, &'value str, String, String);
@@ -98,27 +100,27 @@ impl Session {
         session_id: String,
         user_agent: String,
         ip_address: String,
-        life: Duration,
+        life: SignedDuration,
     ) -> Self {
         Self {
             user_id,
             session_id,
             user_agent,
             ip_address,
-            expires: Local::now().fixed_offset() + life,
-            created: Local::now().fixed_offset(),
+            expires: Timestamp::now() + life,
+            created: Timestamp::now(),
         }
     }
     pub fn from_tuple(tuple: SessionTuple) -> Result<Self, SessionError> {
         let (user_id, session_id, user_agent, ip_addr, expires, created) = tuple;
 
-        let expires = DateTime::<FixedOffset>::parse_from_rfc3339(&expires).inspect_err(|err| {
+        let expires = expires.parse::<Timestamp>().inspect_err(|err| {
             error!(
                 "Failed to parse expires. Delete the Sessions Database: {:?}",
                 err
             );
         })?;
-        let created = DateTime::<FixedOffset>::parse_from_rfc3339(&created).inspect_err(|err| {
+        let created = created.parse::<Timestamp>().inspect_err(|err| {
             error!(
                 "Failed to parse created. Delete the Sessions Database: {:?}",
                 err
@@ -140,8 +142,8 @@ impl Session {
             self.session_id.as_str(),
             self.user_agent.as_str(),
             self.ip_address.as_str(),
-            self.expires.to_rfc3339(),
-            self.created.to_rfc3339(),
+            self.expires.to_string(),
+            self.created.to_string(),
         )
     }
 }
@@ -232,7 +234,7 @@ impl SessionManager {
     #[instrument]
     pub fn clean_inner(&self) -> Result<u32, SessionError> {
         let mut sessions_removed = 0u32;
-        let now = Local::now();
+        let now = Timestamp::now();
         let to_remove = self.filter_table(true, |session| session.expires < now)?;
         if self.mode.is_debug() {
             debug!(?to_remove, "Sessions to remove");
@@ -306,11 +308,8 @@ impl SessionManager {
         self: Arc<Self>,
         report_active: impl Fn(u64) + Send + 'static,
     ) -> Option<JoinHandle<()>> {
-        let how_often = self
-            .config
-            .cleanup_interval
-            .to_std()
-            .expect("Duration is too large");
+        let how_often = std::time::Duration::try_from(self.config.cleanup_interval)
+            .expect("cleanup interval must not be negative");
         debug!("Starting Session Cleaner with interval: {:?}", how_often);
         self.running.store(true, Ordering::Relaxed);
         Some(tokio::spawn(async move {
@@ -324,7 +323,7 @@ impl SessionManager {
         user_id: i32,
         user_agent: String,
         ip_address: String,
-        life: Duration,
+        life: SignedDuration,
     ) -> Result<Session, SessionError> {
         let sessions = self.sessions.begin_write()?;
         let mut session_table = sessions.open_table(TABLE)?;

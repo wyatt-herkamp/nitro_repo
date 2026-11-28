@@ -408,8 +408,8 @@ impl MavenProxy {
         let Some(meta) = self.storage.get_file_information(self.id, path).await? else {
             return Ok(false);
         };
-        let age = chrono::Local::now().fixed_offset() - *meta.modified();
-        let Ok(age) = age.to_std() else {
+        let age = jiff::Timestamp::now().duration_since(*meta.modified());
+        let Ok(age) = std::time::Duration::try_from(age) else {
             // A modification time in the future is not something to act on.
             return Ok(false);
         };

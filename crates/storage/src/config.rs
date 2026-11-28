@@ -1,4 +1,3 @@
-use chrono::Utc;
 use nr_core::{ConfigTimeStamp, database::entities::storage::DBStorage};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -14,7 +13,7 @@ pub struct StorageConfigInner {
     pub storage_name: String,
     pub storage_id: Uuid,
     pub storage_type: String,
-    #[schema(value_type =  chrono::DateTime<chrono::FixedOffset>, format = DateTime)]
+    #[schema(value_type = String, format = DateTime)]
     pub created_at: ConfigTimeStamp,
 }
 impl StorageConfigInner {
@@ -23,7 +22,7 @@ impl StorageConfigInner {
             storage_name: "test".into(),
             storage_id: Uuid::new_v4(),
             storage_type: "test".into(),
-            created_at: ConfigTimeStamp::from(Utc::now()),
+            created_at: ConfigTimeStamp::now(),
         }
     }
 }

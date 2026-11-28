@@ -31,7 +31,11 @@ pub struct DBRepositoryHostname {
     pub id: i32,
     pub repository_id: Uuid,
     pub hostname: Hostname,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
     pub updated_at: DateTime,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
     pub created_at: DateTime,
 }
 impl DBRepositoryHostname {

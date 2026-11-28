@@ -12,7 +12,8 @@ serde.workspace = true
 tracing.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-chrono.workspace = true
+jiff.workspace = true
+jiff-sqlx.workspace = true
 base64.workspace = true
 sha2.workspace = true
 uuid.workspace = true
@@ -38,19 +39,12 @@ tracing-subscriber = { version = "0.3", features = [
   "env-filter",
   "json",
 ], optional = true }
-tracing-appender = { version = "0.2", optional = true }
 clap.workspace = true
 [dev-dependencies]
 pretty_assertions = "1"
 [features]
 default = ["migrations", "testing"]
 migrations = []
-testing = [
-  "migrations",
-  "anyhow",
-  "tokio",
-  "tracing-subscriber",
-  "tracing-appender",
-]
+testing = ["migrations", "anyhow", "tokio", "tracing-subscriber"]
 [lints]
 workspace = true

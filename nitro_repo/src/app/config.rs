@@ -2,7 +2,8 @@ use std::{fs::read_to_string, path::PathBuf};
 
 use nr_core::database::DatabaseConfig;
 use serde::{Deserialize, Serialize};
-use tuxs_config_types::size_config::InvalidSizeError;
+mod size;
+pub use size::*;
 mod max_upload;
 pub use max_upload::*;
 use nr_repository::StagingConfig;

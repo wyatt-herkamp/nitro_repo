@@ -46,6 +46,10 @@ pub const V2_ROUTES: &[&str] = &["/v2", "/v2/", "/v2/{*path}"];
 /// `Err(request)` is where this used to call straight into the application's frontend fallback.
 /// The decision "this is not mine" belongs here; the decision "so serve the frontend instead"
 /// belongs to the application. Nothing has been consumed from the request when it is handed back.
+#[expect(
+    clippy::result_large_err,
+    reason = "the request is handed back by value on the fallback path; boxing it only adds an allocation"
+)]
 pub async fn try_handle_v2(
     state: &RepositoryRouterState,
     request: Request,

@@ -15,9 +15,7 @@ base64.workspace = true
 aho-corasick.workspace = true
 itoa.workspace = true
 seahash.workspace = true
-# The font width tables in `fonts/` are bincode 1 encoded. Bumping to bincode 2 means
-# regenerating them, which would change text measurement and therefore every rendered badge.
-bincode.workspace = true
+postcard.workspace = true
 
 [lints]
 workspace = true

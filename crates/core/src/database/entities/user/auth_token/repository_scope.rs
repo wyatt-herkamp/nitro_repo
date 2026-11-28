@@ -20,7 +20,9 @@ pub struct AuthTokenRepositoryScope {
     pub user_auth_token_id: i32,
     pub repository_id: Uuid,
     pub actions: Vec<RepositoryActions>,
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: jiff::Timestamp,
 }
 impl AuthTokenRepositoryScope {
     pub async fn get_by_token_id(
@@ -78,7 +80,7 @@ impl NewRepositoryToken {
         ).bind(user_id)
         .bind(hashed_token)
         .bind(source)
-        .bind(expires_at)
+        .bind(expires_at.map(jiff_sqlx::Timestamp::from))
         .fetch_one(database).await?;
         let span = span!(tracing::Level::DEBUG, "inserting scopes");
         let _guard = span.enter();

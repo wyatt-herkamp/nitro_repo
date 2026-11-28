@@ -74,7 +74,7 @@ pub fn render(
              <td>{modified}</td><td class=\"size\">{size}</td></tr>",
             href = Escaped(&entry.name),
             name = Escaped(&entry.name),
-            modified = entry.modified.format("%Y-%m-%d %H:%M:%S %Z"),
+            modified = entry.modified.strftime("%Y-%m-%d %H:%M:%S UTC"),
             size = Escaped(&size),
         );
     }
@@ -124,14 +124,13 @@ fn human_size(bytes: u64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use chrono::Local;
     use nr_core::storage::FileHashes;
     use nr_storage::FileFileType;
 
     use super::*;
 
-    fn now() -> chrono::DateTime<chrono::FixedOffset> {
-        Local::now().fixed_offset()
+    fn now() -> jiff::Timestamp {
+        jiff::Timestamp::now()
     }
     fn file(name: &str, size: u64) -> StorageFileMeta<FileType> {
         StorageFileMeta::new(

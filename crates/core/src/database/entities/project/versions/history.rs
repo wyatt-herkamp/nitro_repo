@@ -1,4 +1,3 @@
-use chrono::{DateTime, FixedOffset};
 use pgsmith::prelude::*;
 use serde::Serialize;
 use sqlx::prelude::FromRow;
@@ -22,8 +21,12 @@ pub struct VersionHistoryItem {
     pub version: String,
     pub publisher: Option<i32>,
     pub publisher_username: Option<String>,
-    pub updated_at: DateTime<FixedOffset>,
-    pub created_at: DateTime<FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub updated_at: jiff::Timestamp,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: jiff::Timestamp,
 }
 impl TableQuery for VersionHistoryItem {
     type Table = DBProjectVersion;

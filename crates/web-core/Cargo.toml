@@ -31,8 +31,7 @@ reqwest.workspace = true
 argon2 = { workspace = true }
 # Utils
 base64.workspace = true
-chrono.workspace = true
-parking_lot.workspace = true
+jiff.workspace = true
 rand.workspace = true
 # The session store. Sessions are short-lived, high-churn and worthless after a restart, so they
 # do not belong in Postgres.

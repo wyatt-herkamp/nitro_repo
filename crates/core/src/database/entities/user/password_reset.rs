@@ -1,10 +1,11 @@
-use chrono::Local;
 use serde::{Deserialize, Serialize};
 use sqlx::{
     PgPool,
     prelude::{FromRow, Type},
     types::Json,
 };
+
+use jiff::{SignedDuration, Timestamp};
 
 use crate::database::DateTime;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -28,8 +29,11 @@ pub struct UserPasswordReset {
     pub request_details: Json<RequestDetails>,
     pub state: PasswordResetState,
     pub token: String,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
     pub expires_at: DateTime,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
     pub used_at: DateTime,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
     pub created_at: DateTime,
 }
 impl UserPasswordReset {
@@ -40,12 +44,12 @@ impl UserPasswordReset {
         database: &PgPool,
     ) -> Result<Self, sqlx::Error> {
         let token = Self::generate_token(database).await?;
-        let expires_at = Local::now().fixed_offset() + chrono::Duration::days(1);
+        let expires_at = Timestamp::now() + SignedDuration::from_hours(24);
         let row = sqlx::query_as::<_, Self>(r#"INSERT INTO user_password_reset_tokens (user_id,request_details, token, expires_at) VALUES ($1, $2, $3, $4) RETURNING *"#,)
             .bind(user_id)
             .bind(Json(request_details))
             .bind(token)
-            .bind(expires_at)
+            .bind(jiff_sqlx::Timestamp::from(expires_at))
             .fetch_one(database)
         .await?;
 

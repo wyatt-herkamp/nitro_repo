@@ -157,7 +157,7 @@ pub async fn handle_search(
         .json(&SearchResponse {
             objects,
             total,
-            time: npm_time::format_date_time(&chrono::Local::now().fixed_offset()),
+            time: npm_time::format_date_time(&jiff::Timestamp::now()),
         })
         .into())
 }

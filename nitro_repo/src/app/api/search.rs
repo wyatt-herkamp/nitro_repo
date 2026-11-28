@@ -84,8 +84,10 @@ pub struct SearchResult {
     pub version: String,
     pub release_type: String,
     pub version_path: String,
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
-    pub updated_at: chrono::DateTime<chrono::FixedOffset>,
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: jiff::Timestamp,
+    #[schema(value_type = String, format = DateTime)]
+    pub updated_at: jiff::Timestamp,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -242,8 +244,12 @@ pub async fn search(
             version: row.try_get("version")?,
             release_type: row.try_get("release_type")?,
             version_path: row.try_get("version_path")?,
-            created_at: row.try_get("created_at")?,
-            updated_at: row.try_get("updated_at")?,
+            created_at: row
+                .try_get::<jiff_sqlx::Timestamp, _>("created_at")?
+                .to_jiff(),
+            updated_at: row
+                .try_get::<jiff_sqlx::Timestamp, _>("updated_at")?
+                .to_jiff(),
         });
     }
 

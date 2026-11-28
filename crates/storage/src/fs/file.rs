@@ -1,7 +1,7 @@
 use std::{fmt::Debug, fs::File, io, path::Path};
 
-use chrono::{DateTime, FixedOffset};
 use derive_more::derive::From;
+use jiff::Timestamp;
 use nr_core::{
     repository::browse::BrowseFile,
     storage::{FileHashes, FileTypeCheck, SerdeMime},
@@ -81,9 +81,9 @@ pub struct StorageFileMeta<FT> {
     /// Individually stored file type. Different data is stored based if it is a file or a directory.
     pub file_type: FT,
     /// Last time it was modified.
-    pub modified: DateTime<FixedOffset>,
+    pub modified: jiff::Timestamp,
     /// The first time it was created.
-    pub created: DateTime<FixedOffset>,
+    pub created: jiff::Timestamp,
 }
 impl<FT> FileTypeCheck for StorageFileMeta<FT>
 where
@@ -183,8 +183,8 @@ impl<FT> StorageFileMeta<FT> {
     pub fn new(
         name: impl Into<String>,
         file_type: FT,
-        modified: DateTime<FixedOffset>,
-        created: DateTime<FixedOffset>,
+        modified: jiff::Timestamp,
+        created: jiff::Timestamp,
     ) -> Self {
         StorageFileMeta {
             name: name.into(),
@@ -208,10 +208,10 @@ impl<FT> StorageFileMeta<FT> {
     pub fn file_type(&self) -> &FT {
         &self.file_type
     }
-    pub fn modified(&self) -> &DateTime<FixedOffset> {
+    pub fn modified(&self) -> &Timestamp {
         &self.modified
     }
-    pub fn created(&self) -> &DateTime<FixedOffset> {
+    pub fn created(&self) -> &Timestamp {
         &self.created
     }
 }

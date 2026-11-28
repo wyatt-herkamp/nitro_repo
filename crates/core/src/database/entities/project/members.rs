@@ -15,7 +15,9 @@ pub struct DBProjectMember {
     pub user_id: i32,
     pub can_write: bool,
     pub can_manage: bool,
-    pub added: chrono::DateTime<chrono::FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub added: jiff::Timestamp,
 }
 impl DBProjectMember {
     /// Whether a user may push to a project.

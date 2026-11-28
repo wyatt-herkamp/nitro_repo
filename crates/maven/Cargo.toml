@@ -36,7 +36,7 @@ serde_json.workspace = true
 schemars.workspace = true
 # Utils
 ahash.workspace = true
-chrono.workspace = true
+jiff.workspace = true
 derive_more.workspace = true
 futures.workspace = true
 parking_lot.workspace = true

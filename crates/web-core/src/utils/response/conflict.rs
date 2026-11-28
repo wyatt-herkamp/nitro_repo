@@ -35,7 +35,7 @@ impl utoipa::IntoResponses for ConflictResponse {
                                     .ref_location_from_schema_name(conflict_schema),
                             ))
                             .example(Some(example()))
-                            .into(),
+                            .build(),
                     )
                     .build(),
             )])

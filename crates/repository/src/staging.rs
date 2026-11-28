@@ -2,9 +2,9 @@ use std::{fmt::Debug, path::PathBuf, sync::Arc};
 
 use axum::response::{IntoResponse, Response};
 use bytes::Bytes;
-use chrono::Duration;
 use derive_more::derive::Deref;
 use http::StatusCode;
+use jiff::SignedDuration;
 use nr_core::database::entities::stages::{DBStage, NewDBStageFile};
 use nr_web_core::config::get_current_directory;
 use serde::{Deserialize, Serialize};
@@ -35,13 +35,13 @@ impl IntoResponse for StagingManagerError {
 pub struct StagingConfig {
     pub staging_dir: PathBuf,
     #[serde(with = "nr_core::utils::duration_serde::as_seconds")]
-    pub time_till_cleanup: Duration,
+    pub time_till_cleanup: SignedDuration,
 }
 impl Default for StagingConfig {
     fn default() -> Self {
         Self {
             staging_dir: get_current_directory().join("staging"),
-            time_till_cleanup: Duration::hours(1),
+            time_till_cleanup: SignedDuration::from_hours(1),
         }
     }
 }

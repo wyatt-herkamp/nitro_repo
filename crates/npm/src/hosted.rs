@@ -215,7 +215,7 @@ impl NPMHostedRegistry {
             id: project.key.clone(),
             // npm only ever echoes `_rev` back to us, so anything that changes with the document
             // serves. It is required for `npm unpublish` and `npm dist-tag` to proceed.
-            rev: format!("{}-{}", versions.len(), project.updated_at.timestamp()),
+            rev: format!("{}-{}", versions.len(), project.updated_at.as_second()),
             name: project.key.clone(),
             description: project.description.clone(),
             dist_tags: dist_tags.into_iter().collect(),

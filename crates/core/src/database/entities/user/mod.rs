@@ -167,7 +167,8 @@ pub struct User {
     pub active: bool,
     #[serde(skip_serializing)]
     pub password: Option<String>,
-    pub password_last_changed: Option<chrono::DateTime<chrono::FixedOffset>>,
+    #[sqlx(try_from = "crate::database::OptionalTimestamp")]
+    pub password_last_changed: Option<jiff::Timestamp>,
     pub require_password_change: bool,
     pub admin: bool,
     pub user_manager: bool,
@@ -175,8 +176,10 @@ pub struct User {
     /// Also will have full read/write access to all repositories
     pub system_manager: bool,
     pub default_repository_actions: Vec<RepositoryActions>,
-    pub updated_at: chrono::DateTime<chrono::FixedOffset>,
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    pub updated_at: jiff::Timestamp,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    pub created_at: jiff::Timestamp,
 }
 impl User {
     pub async fn get_password_by_id(
@@ -211,8 +214,12 @@ pub struct UserSafeData {
     /// Also will have full read/write access to all repositories
     pub system_manager: bool,
     pub default_repository_actions: Vec<RepositoryActions>,
-    pub updated_at: chrono::DateTime<chrono::FixedOffset>,
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub updated_at: jiff::Timestamp,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: jiff::Timestamp,
 }
 impl TableQuery for UserSafeData {
     type Table = User;

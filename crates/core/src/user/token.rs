@@ -12,12 +12,18 @@ pub struct AuthTokenResponse {
     pub description: Option<String>,
     pub active: bool,
     pub source: String,
-    pub expires_at: Option<chrono::DateTime<chrono::FixedOffset>>,
+    #[sqlx(try_from = "crate::database::OptionalTimestamp")]
+    #[schema(value_type = Option<String>, format = DateTime)]
+    pub expires_at: Option<jiff::Timestamp>,
     /// When the token last authenticated a request. `None` means it never has.
     ///
     /// Recorded at most once an hour, so this is "used recently", not an exact timestamp.
-    pub last_used_at: Option<chrono::DateTime<chrono::FixedOffset>>,
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    #[sqlx(try_from = "crate::database::OptionalTimestamp")]
+    #[schema(value_type = Option<String>, format = DateTime)]
+    pub last_used_at: Option<jiff::Timestamp>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: jiff::Timestamp,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct AuthTokenFullResponse {

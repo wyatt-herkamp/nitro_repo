@@ -17,7 +17,7 @@
 //! - `{group}/{artifact}/{version}-SNAPSHOT/maven-metadata.xml` — the timestamped builds within
 //!   one snapshot version, built by listing the directory, since the individual builds are not
 //!   rows in the database.
-use chrono::NaiveDateTime;
+use jiff::{civil::DateTime as CivilDateTime, tz::TimeZone};
 use maven_rs::meta::{
     DeployMetadata, Snapshot, SnapshotMetadata, SnapshotVersion, SnapshotVersioning,
     SnapshotVersions, StableVersioning, StableVersions,
@@ -111,7 +111,12 @@ pub fn artifact_metadata(
                     .map(|version| version.version.clone())
                     .collect(),
             },
-            last_updated: Some(project.updated_at.naive_utc()),
+            last_updated: Some(
+                project
+                    .updated_at
+                    .to_zoned_datetime(TimeZone::UTC)
+                    .datetime(),
+            ),
         },
     })
 }
@@ -121,7 +126,7 @@ pub fn artifact_metadata(
 pub struct SnapshotBuild {
     /// The version string that replaces `-SNAPSHOT`, e.g. `1.0.0-20240101.010101-1`.
     pub value: String,
-    pub timestamp: NaiveDateTime,
+    pub timestamp: CivilDateTime,
     pub build_number: u32,
     pub classifier: Option<String>,
     pub extension: String,
@@ -148,7 +153,7 @@ pub fn parse_snapshot_file(
         return None;
     }
     let (timestamp, rest) = rest.split_at(15);
-    let timestamp = NaiveDateTime::parse_from_str(timestamp, "%Y%m%d.%H%M%S").ok()?;
+    let timestamp = CivilDateTime::strptime("%Y%m%d.%H%M%S", timestamp).ok()?;
     let rest = rest.strip_prefix('-')?;
 
     // What remains is `{build}[-{classifier}].{ext}`. The extension is everything after the first
@@ -169,7 +174,7 @@ pub fn parse_snapshot_file(
     Some(SnapshotBuild {
         value: format!(
             "{base_version}-{}-{build_number}",
-            timestamp.format("%Y%m%d.%H%M%S")
+            timestamp.strftime("%Y%m%d.%H%M%S")
         ),
         timestamp,
         build_number,
@@ -375,12 +380,7 @@ mod tests {
                 // Always set by the generators. A `None` here serializes to an empty
                 // `<lastUpdated/>`, which the same reader then refuses to parse — so the document
                 // would not round trip, and Maven would see a field it cannot read.
-                last_updated: Some(
-                    chrono::NaiveDate::from_ymd_opt(2024, 1, 1)
-                        .unwrap()
-                        .and_hms_opt(1, 1, 1)
-                        .unwrap(),
-                ),
+                last_updated: Some(jiff::civil::date(2024, 1, 1).at(1, 1, 1, 0)),
             },
         };
         let xml = to_xml(&metadata).unwrap();

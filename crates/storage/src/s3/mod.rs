@@ -31,8 +31,8 @@ use aws_sdk_s3::{
     types::{Delete, ObjectIdentifier},
 };
 use aws_smithy_runtime_api::client::orchestrator::HttpResponse;
-use chrono::{DateTime, FixedOffset, Local};
 use futures::future::BoxFuture;
+use jiff::Timestamp;
 use mime::Mime;
 use nr_core::storage::{FileHashes, SerdeMime, StoragePath};
 use regions::{CustomRegion, S3StorageRegion};
@@ -410,9 +410,9 @@ impl S3StorageInner {
                 let meta = self.read_meta(key).await?;
                 let modified = object
                     .last_modified()
-                    .and_then(to_chrono)
+                    .and_then(to_timestamp)
                     .or_else(|| meta.as_ref().map(|m| m.modified))
-                    .unwrap_or_else(|| Local::now().fixed_offset());
+                    .unwrap_or_else(Timestamp::now);
                 let created = meta.as_ref().map(|m| m.created).unwrap_or(modified);
                 files.push(StorageFileMeta {
                     name: name.to_owned(),
@@ -438,7 +438,7 @@ impl S3StorageInner {
                 let modified = meta
                     .as_ref()
                     .map(|m| m.modified)
-                    .unwrap_or_else(|| Local::now().fixed_offset());
+                    .unwrap_or_else(Timestamp::now);
                 files.push(StorageFileMeta {
                     name: name.to_owned(),
                     file_type: FileType::Directory(DirectoryFileType {
@@ -546,7 +546,7 @@ impl S3StorageInner {
         repository: Uuid,
         location: &StoragePath,
     ) -> Result<(), S3StorageError> {
-        let now = Local::now().fixed_offset();
+        let now = Timestamp::now();
         let mut directory = location.clone().parent();
 
         let prefix = self.directory_prefix(&repository, &directory);
@@ -582,9 +582,8 @@ fn is_not_found<E>(err: &SdkError<E, HttpResponse>) -> bool {
     }
 }
 
-fn to_chrono(timestamp: &aws_smithy_types::DateTime) -> Option<DateTime<FixedOffset>> {
-    DateTime::from_timestamp(timestamp.secs(), timestamp.subsec_nanos())
-        .map(|value| value.fixed_offset())
+fn to_timestamp(timestamp: &aws_smithy_types::DateTime) -> Option<Timestamp> {
+    Timestamp::new(timestamp.secs(), timestamp.subsec_nanos() as i32).ok()
 }
 
 fn mime_for_name(name: &str) -> Option<SerdeMime> {
@@ -656,7 +655,7 @@ impl Storage for S3Storage {
             .send()
             .await?;
 
-        let now = Local::now().fixed_offset();
+        let now = Timestamp::now();
         // Preserve the original creation time across an overwrite, and any repository metadata
         // already attached to the path — Maven stamps project ids onto it.
         let previous = self.read_meta(&key).await?;
@@ -684,7 +683,7 @@ impl Storage for S3Storage {
         value: RepositoryMeta,
     ) -> Result<(), S3StorageError> {
         let key = self.s3_path(&repository, location);
-        let now = Local::now().fixed_offset();
+        let now = Timestamp::now();
         let mut meta = match self.read_meta(&key).await? {
             Some(meta) => meta,
             None => {
@@ -778,9 +777,9 @@ impl Storage for S3Storage {
         {
             let modified = head
                 .last_modified()
-                .and_then(to_chrono)
+                .and_then(to_timestamp)
                 .or_else(|| stored_meta.as_ref().map(|meta| meta.modified))
-                .unwrap_or_else(|| Local::now().fixed_offset());
+                .unwrap_or_else(Timestamp::now);
             return Ok(Some(StorageFileMeta {
                 name,
                 file_type: FileType::File(FileFileType {
@@ -817,7 +816,7 @@ impl Storage for S3Storage {
         let modified = stored_meta
             .as_ref()
             .map(|meta| meta.modified)
-            .unwrap_or_else(|| Local::now().fixed_offset());
+            .unwrap_or_else(Timestamp::now);
         Ok(Some(StorageFileMeta {
             name,
             file_type: FileType::Directory(DirectoryFileType {
@@ -930,7 +929,7 @@ impl Storage for S3Storage {
             .next_back()
             .map(|component| component.to_string())
             .unwrap_or_default();
-        let now = Local::now().fixed_offset();
+        let now = Timestamp::now();
         let stored_meta = self.read_meta(prefix.trim_end_matches('/')).await?;
         let directory_meta = StorageFileMeta {
             name,

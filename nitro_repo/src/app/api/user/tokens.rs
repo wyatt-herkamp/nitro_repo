@@ -111,7 +111,14 @@ async fn create(
             return Ok(ResponseBuilder::bad_request()
                 .body("Expiry must be at least one day in the future"));
         }
-        Some(days) => Some(chrono::Local::now().fixed_offset() + chrono::Duration::days(days)),
+        Some(days) => {
+            let Ok(expires_at) = jiff::Timestamp::now()
+                .checked_add(jiff::SignedDuration::from_hours(days.saturating_mul(24)))
+            else {
+                return Ok(ResponseBuilder::bad_request().body("Expiry is too far in the future"));
+            };
+            Some(expires_at)
+        }
         None => None,
     };
     let repositories: Vec<(Uuid, Vec<RepositoryActions>)> = new_token

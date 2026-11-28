@@ -24,7 +24,7 @@ use std::{
 
 use ahash::HashMap;
 use bytes::Bytes;
-use chrono::{DateTime, Duration, FixedOffset, Local};
+use jiff::{SignedDuration, Timestamp};
 use parking_lot::Mutex;
 use tokio::io::AsyncWriteExt;
 use tracing::{debug, instrument, warn};
@@ -36,7 +36,7 @@ use super::types::digest::Digest;
 ///
 /// Docker retries a failed push rather than resuming a stale one, so this only has to outlast a
 /// slow layer, not a slow human.
-const SESSION_TTL: Duration = Duration::hours(1);
+const SESSION_TTL: SignedDuration = SignedDuration::from_hours(1);
 
 #[derive(Debug, thiserror::Error)]
 pub enum UploadError {
@@ -57,7 +57,7 @@ struct UploadSession {
     path: PathBuf,
     /// How many bytes have been written, which is also the offset the next chunk must start at.
     offset: u64,
-    touched: DateTime<FixedOffset>,
+    touched: Timestamp,
 }
 
 #[derive(Default)]
@@ -110,7 +110,7 @@ impl BlobUploadManager {
                 image: image.to_owned(),
                 path,
                 offset: 0,
-                touched: Local::now().fixed_offset(),
+                touched: Timestamp::now(),
             },
         );
         debug!(%id, %repository, image, "Opened a blob upload");
@@ -155,7 +155,7 @@ impl BlobUploadManager {
             return Err(UploadError::UnknownUpload(id));
         };
         session.offset += chunk.len() as u64;
-        session.touched = Local::now().fixed_offset();
+        session.touched = Timestamp::now();
         Ok(session.offset)
     }
 
@@ -237,7 +237,7 @@ impl BlobUploadManager {
     /// Synchronous, and the files are left for the next process start to clear: doing the removal
     /// here would mean holding the lock across IO.
     fn sweep_expired(&self) {
-        let cutoff = Local::now().fixed_offset() - SESSION_TTL;
+        let cutoff = Timestamp::now() - SESSION_TTL;
         let mut state = self.state.lock();
         let expired: Vec<PathBuf> = state
             .sessions

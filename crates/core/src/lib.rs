@@ -1,5 +1,5 @@
 pub mod user;
-pub type ConfigTimeStamp = chrono::DateTime<chrono::FixedOffset>;
+pub type ConfigTimeStamp = jiff::Timestamp;
 pub mod database;
 pub mod logging;
 pub mod repository;

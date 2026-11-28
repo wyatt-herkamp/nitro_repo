@@ -18,7 +18,7 @@ toml = "1.1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3" }
 tracing-appender = "0.2"
-utoipa = { version = "5", features = ["chrono", "uuid", "url", "debug"] }
+utoipa = { version = "6", features = ["uuid", "url", "debug"] }
 rand = "0.10"
 
 nr-core = { path = "crates/core" }
@@ -43,14 +43,14 @@ axum-extra = { version = "0.12", features = [
   # that `/{storage}/{repository}` redirects to the trailing-slash form Maven clients ask for.
   "routing",
 ] }
-argon2 = { version = "0.5.3", features = ["std"] }
-redb = "4"
+argon2 = "0.6.0"
+redb = "5"
 semver = { version = "1", features = ["std", "serde"] }
 maven-rs = { git = "https://github.com/wyatt-herkamp/maven-rs.git" }
 serde_urlencoded = "0.7"
 percent-encoding = "2.3.2"
 tempfile = "3"
-opentelemetry = { version = "0.32", features = [] }
+opentelemetry = { version = "0.33", features = [] }
 # Rust Utilities
 futures = "0.3"
 derive_more = { version = "2.1", features = [
@@ -61,10 +61,11 @@ derive_more = { version = "2.1", features = [
   "debug",
 ] }
 ahash = "0.8"
-parking_lot = { version = "0.12", features = [] }
+parking_lot = { version = "0.13", features = [] }
 futures-util = "0.3.33"
 uuid = { version = "1", features = ["v4", "v5", "serde"] }
-chrono = { version = "0.4", features = ["serde"] }
+jiff = { version = "1", features = ["serde"] }
+jiff-sqlx = { version = "1", features = ["postgres", "serde"] }
 strum = { version = "0.28", features = ["derive"] }
 mime_guess = "2"
 mime = "0.3"
@@ -73,22 +74,27 @@ either = "1.17"
 
 base64 = "0.23"
 
-# Badge rendering (`nr-badge`). `bincode` is held at 1 on purpose: the font width tables in
-# `crates/badge/fonts` are bincode-1 encoded, and re-encoding them would change text measurement
-# and therefore every rendered badge.
-bincode = "1"
+# Badge rendering (`nr-badge`)
+postcard = { version = "1", default-features = false, features = ["use-std"] }
 aho-corasick = "1"
 seahash = "4"
 itoa = "1"
 
 # Storage backends
 aws-config = { version = "1", features = ["behavior-version-latest"] }
-aws-sdk-s3 = "1"
+# Defaults minus `rustls`, which pulls in the legacy hyper 0.14 / rustls 0.21 client alongside the
+# `default-https-client` one.
+aws-sdk-s3 = { version = "1", default-features = false, features = [
+  "sigv4a",
+  "http-1x",
+  "default-https-client",
+  "rt-tokio",
+] }
 aws-smithy-types = { version = "1", features = ["byte-stream-poll-next"] }
 aws-smithy-runtime-api = "1"
 tux-io-encoding = { git = "https://github.com/wyatt-herkamp/tux-io-encoding.git", features = [
   "tokio",
-  "chrono",
+  "jiff",
   "uuid",
   "bytes",
   "zstd",
@@ -112,7 +118,7 @@ bytes = "1"
 pin-project = "1"
 url = "2"
 ## Hashing
-digestible = { features = ["base64", "uuid", "chrono"], version = "0.3" }
+digestible = { features = ["base64", "uuid", "jiff"], version = "0.4" }
 digest = { version = "0.11", features = ["alloc"] }
 md-5 = "0.11"
 sha1 = "0.11"
@@ -121,9 +127,9 @@ sha3 = "0.12"
 clap = { version = "4", features = ["derive"] }
 # Every query in this workspace is built on this. Pinned to a rev rather than floating on the
 # default branch so an upstream push cannot change what CI compiles.
-pgsmith = { git = "https://github.com/wyatt-herkamp/pgsmith.git", rev = "dd16c3a8d1a1ccd7474eb66ead87046621a780a8", features = [
+pgsmith = { git = "https://github.com/wyatt-herkamp/pgsmith.git", rev = "465096c6f4cb1d50fb2033dff444c7d624b4937b", features = [
   "uuid",
-  "chrono",
+  "jiff",
   "json",
 ] }
 
@@ -137,7 +143,6 @@ features = [
   "tls-rustls",
   "macros",
   "postgres",
-  "chrono",
   "json",
   "derive",
   "uuid",

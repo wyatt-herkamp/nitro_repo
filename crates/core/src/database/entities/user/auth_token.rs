@@ -22,10 +22,13 @@ pub struct AuthToken {
     pub token: String,
     pub active: bool,
     pub source: String,
-    pub expires_at: Option<chrono::DateTime<chrono::FixedOffset>>,
+    #[sqlx(try_from = "crate::database::OptionalTimestamp")]
+    pub expires_at: Option<jiff::Timestamp>,
     /// When the token was last used to authenticate. See [`AuthToken::touch_last_used`].
-    pub last_used_at: Option<chrono::DateTime<chrono::FixedOffset>>,
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    #[sqlx(try_from = "crate::database::OptionalTimestamp")]
+    pub last_used_at: Option<jiff::Timestamp>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    pub created_at: jiff::Timestamp,
 }
 impl ReferencesUser for AuthToken {
     fn user_id(&self) -> i32 {
@@ -165,7 +168,7 @@ pub struct NewAuthToken {
     ///
     /// There was no way to set this — the column existed, the insert never wrote it, and the
     /// profile UI showed a disabled field reading "Not implemented".
-    pub expires_at: Option<chrono::DateTime<chrono::FixedOffset>>,
+    pub expires_at: Option<jiff::Timestamp>,
 }
 impl NewAuthToken {
     pub async fn insert(self, database: &PgPool) -> sqlx::Result<(i32, String)> {
@@ -188,7 +191,7 @@ impl NewAuthToken {
         .bind(description)
         .bind(hashed_token)
         .bind(source)
-        .bind(expires_at)
+        .bind(expires_at.map(jiff_sqlx::Timestamp::from))
         .fetch_one(database)
         .await?;
 

@@ -1,4 +1,3 @@
-use chrono::{DateTime, FixedOffset};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -15,14 +14,16 @@ pub enum BrowseFile {
         mime_type: Option<SerdeMime>,
         file_hash: FileHashes,
         /// Last time it was modified.
-        modified: DateTime<FixedOffset>,
+        #[schema(value_type = String, format = DateTime)]
+        modified: jiff::Timestamp,
         /// The first time it was created.
-        created: DateTime<FixedOffset>,
+        #[schema(value_type = String, format = DateTime)]
+        created: jiff::Timestamp,
     },
     Directory {
         name: String,
         number_of_files: usize,
-        //modified: DateTime<FixedOffset>,
+        //modified: jiff::Timestamp,
     },
 }
 #[derive(Debug, Serialize, Deserialize, Clone, ToSchema)]

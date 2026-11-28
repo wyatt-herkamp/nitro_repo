@@ -11,7 +11,9 @@ pub struct AuthTokenScope {
     pub id: i32,
     pub user_auth_token_id: i32,
     pub scope: NRScope,
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    #[sqlx(try_from = "jiff_sqlx::Timestamp")]
+    #[schema(value_type = String, format = DateTime)]
+    pub created_at: jiff::Timestamp,
 }
 impl AuthTokenScope {
     pub async fn get_by_token_id(

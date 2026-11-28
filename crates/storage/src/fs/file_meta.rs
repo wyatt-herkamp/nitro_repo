@@ -4,9 +4,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use chrono::{DateTime, FixedOffset, Local};
 use derive_more::derive::From;
 use digest::Digest;
+use jiff::Timestamp;
 use mime::Mime;
 use nr_core::{storage::FileHashes, utils::base64_utils};
 use serde::{Deserialize, Serialize};
@@ -87,8 +87,8 @@ pub const FILE_META_MIME: Mime = mime::APPLICATION_JSON;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LocationMeta {
     /// None if the file is a directory or meta file
-    pub created: DateTime<FixedOffset>,
-    pub modified: DateTime<FixedOffset>,
+    pub created: jiff::Timestamp,
+    pub modified: jiff::Timestamp,
     pub location_typed_meta: LocationTypedMeta,
     pub repository_meta: RepositoryMeta,
 }
@@ -165,8 +165,8 @@ impl LocationMeta {
     /// For backends that do not have a filesystem to interrogate — the hashes come from the bytes
     /// being written rather than from a path.
     pub fn for_file(
-        created: DateTime<FixedOffset>,
-        modified: DateTime<FixedOffset>,
+        created: jiff::Timestamp,
+        modified: jiff::Timestamp,
         hashes: FileHashes,
     ) -> Self {
         LocationMeta {
@@ -178,8 +178,8 @@ impl LocationMeta {
     }
     /// Metadata for a directory with a known entry count.
     pub fn for_directory(
-        created: DateTime<FixedOffset>,
-        modified: DateTime<FixedOffset>,
+        created: jiff::Timestamp,
+        modified: jiff::Timestamp,
         number_of_files: u64,
     ) -> Self {
         LocationMeta {
@@ -222,7 +222,7 @@ impl LocationMeta {
         if !was_created {
             event!(Level::DEBUG, path = ?path.as_ref(), "Updating Meta File");
             meta.location_typed_meta.update(&path)?;
-            meta.modified = Local::now().into();
+            meta.modified = Timestamp::now();
             meta.save_meta(path)?;
         }
 
@@ -269,8 +269,8 @@ impl LocationMeta {
         let (created, modified) = {
             let file = File::open(&path)?;
             let metadata = file.metadata()?;
-            let modified = metadata.modified_as_chrono_or_now()?;
-            let created = metadata.created_as_chrono_or_now()?;
+            let modified = metadata.modified_as_timestamp_or_now()?;
+            let created = metadata.created_as_timestamp_or_now()?;
             (created, modified)
         };
         let location_meta = if path.as_ref().is_dir() {
@@ -374,6 +374,8 @@ fn meta_path(path: impl AsRef<Path>) -> Result<PathBuf, LocalStorageError> {
 
 #[cfg(test)]
 mod tests {
+    use jiff::Timestamp;
+    use serde::Serialize;
     use uuid::Uuid;
 
     use super::LocationMeta;
@@ -392,8 +394,8 @@ mod tests {
     #[test]
     pub fn post_card_compatible_meta_directory() {
         let meta = LocationMeta {
-            created: chrono::Local::now().fixed_offset(),
-            modified: chrono::Local::now().fixed_offset(),
+            created: Timestamp::now(),
+            modified: Timestamp::now(),
             location_typed_meta: super::LocationTypedMeta::Directory(super::DirectoryMeta {
                 number_of_files: 0,
             }),
@@ -410,8 +412,8 @@ mod tests {
     #[test]
     pub fn post_card_compatible_meta_file() {
         let meta = LocationMeta {
-            created: chrono::Local::now().fixed_offset(),
-            modified: chrono::Local::now().fixed_offset(),
+            created: Timestamp::now(),
+            modified: Timestamp::now(),
             location_typed_meta: super::LocationTypedMeta::File(super::FileMeta {
                 hashes: super::FileHashes {
                     md5: Some("md5".to_string()),
@@ -428,5 +430,40 @@ mod tests {
         let from_bytes: LocationMeta = postcard::from_bytes(&bytes).unwrap();
 
         assert_eq!(meta, from_bytes);
+    }
+
+    /// Existing meta files hold chrono-formatted RFC 3339 strings, which carry a local offset
+    /// rather than `Z`.
+    #[test]
+    pub fn reads_chrono_formatted_timestamps() {
+        #[derive(Serialize)]
+        struct ChronoLocationMeta {
+            created: &'static str,
+            modified: &'static str,
+            location_typed_meta: super::LocationTypedMeta,
+            repository_meta: RepositoryMeta,
+        }
+        let legacy = ChronoLocationMeta {
+            created: "2024-08-28T00:09:11.230123456-04:00",
+            modified: "2024-08-28T00:09:11+00:00",
+            location_typed_meta: super::LocationTypedMeta::Directory(super::DirectoryMeta {
+                number_of_files: 3,
+            }),
+            repository_meta: random_repo_meta(),
+        };
+        let bytes = postcard::to_allocvec(&legacy).unwrap();
+
+        let meta: LocationMeta = postcard::from_bytes(&bytes).unwrap();
+
+        assert_eq!(
+            meta.created,
+            "2024-08-28T04:09:11.230123456Z"
+                .parse::<Timestamp>()
+                .unwrap()
+        );
+        assert_eq!(
+            meta.modified,
+            "2024-08-28T00:09:11Z".parse::<Timestamp>().unwrap()
+        );
     }
 }

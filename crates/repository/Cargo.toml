@@ -33,7 +33,7 @@ opentelemetry.workspace = true
 # Utils
 ahash.workspace = true
 auto_impl.workspace = true
-chrono.workspace = true
+jiff.workspace = true
 derive_more.workspace = true
 digestible.workspace = true
 futures.workspace = true

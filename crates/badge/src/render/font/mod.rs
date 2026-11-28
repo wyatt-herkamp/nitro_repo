@@ -9,8 +9,8 @@ use crate::render::font::{char_datum::CharDatum, util::is_control_char};
 /// shipped tables for Helvetica 11px bold and Verdana 10px too; they were already dead when this
 /// was vendored, and the unused ones are not in the tree.
 static FONTS: LazyLock<[Vec<CharDatum>; 1]> = LazyLock::new(|| {
-    let verd11 = include_bytes!("../../../fonts/verdana-11px-normal.bincode");
-    [bincode::deserialize(verd11).expect("Bundled font table is not valid bincode")]
+    let verd11 = include_bytes!("../../../fonts/verdana-11px-normal.postcard");
+    [postcard::from_bytes(verd11).expect("Bundled font table is not valid postcard")]
 });
 pub enum Font {
     Verdana11Px,
@@ -51,7 +51,14 @@ impl Font {
 
 #[cfg(test)]
 mod tests {
-    use crate::render::font::Font::Verdana11Px;
+    use crate::render::font::{FONTS, Font::Verdana11Px};
+
+    #[test]
+    fn font_table_is_sorted() {
+        let table = &FONTS[0];
+        assert_eq!(table.len(), 11241);
+        assert!(table.windows(2).all(|w| w[0].low < w[1].low));
+    }
 
     #[test]
     fn font_test() {
