@@ -1,9 +1,8 @@
 use std::{fmt::Display, str::FromStr};
 
 use serde::{Deserialize, Serialize, de::Visitor};
-use super::{ConfigSize, SizeUnit};
 
-use super::ConfigError;
+use super::{ConfigError, ConfigSize, SizeUnit};
 
 /// The maximum upload size for the web server.
 ///

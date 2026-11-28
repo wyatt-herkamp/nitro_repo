@@ -1,11 +1,10 @@
+use jiff::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 use sqlx::{
     PgPool,
     prelude::{FromRow, Type},
     types::Json,
 };
-
-use jiff::{SignedDuration, Timestamp};
 
 use crate::database::DateTime;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

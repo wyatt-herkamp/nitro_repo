@@ -15,7 +15,7 @@ which is the file to trust if the two ever disagree.
   stable rustfmt ignores _without saying so_, so formatting on stable and on nightly disagree and
   fight each other.
 - **Node** — the version is in `site/.node-version`.
-- **Docker** — for Postgres and MinIO.
+- **Docker** — for Postgres and RustFS.
 - **[`just`](https://github.com/casey/just)** — optional; every command below has a recipe.
 
 ## Backing services
@@ -24,7 +24,7 @@ which is the file to trust if the two ever disagree.
 just services-up
 ```
 
-Starts MinIO and creates the test bucket. Postgres sits behind a profile, because `nr_tests.env`
+Starts RustFS and creates the test bucket. Postgres sits behind a profile, because `nr_tests.env`
 points at `localhost:5432` and plenty of people already run one there — a second would just fail to
 bind the port. If you need one:
 

@@ -125,7 +125,10 @@ lettre = { version = "0.11", features = [
   "builder",
   "tokio1",
   "smtp-transport",
-  "tokio1-rustls-tls",
+  # `tokio1-rustls-tls` would also enable ring; this is the same setup on aws-lc-rs.
+  "tokio1-rustls",
+  "webpki-roots",
+  "aws-lc-rs",
 ], default-features = false }
 url = "2"
 # `npm search` sends its parameters in the query string.

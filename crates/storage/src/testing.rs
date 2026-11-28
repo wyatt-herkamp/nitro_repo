@@ -73,7 +73,7 @@ impl TestingStorageType for S3Config {
             bucket_name: "test-bucket".into(),
             region: None,
             custom_region: Some(CustomRegion {
-                custom_region: Some("minio-instance".to_owned()),
+                custom_region: Some("rustfs-instance".to_owned()),
                 endpoint: "http://localhost:9000".parse().unwrap(),
             }),
             credentials: S3Credentials::new_access_key("nitro_repo", "nitro_repo_password"),
@@ -100,7 +100,7 @@ impl TestingStorageType for FileSystemV2Storage {
 ///
 /// - **No config.** Nothing to test against; skip quietly.
 /// - **Config present but the service is unreachable.** A default config is written automatically
-///   on first run and names a MinIO on `localhost:9000`, so a developer with no MinIO running had
+///   on first run and names an S3 server on `localhost:9000`, so a developer with none running had
 ///   no way *not* to run the S3 test — and it failed the whole suite on "connection refused".
 ///   That is an environment gap, not a defect, so it skips with a warning.
 ///

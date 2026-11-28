@@ -7,7 +7,7 @@
   `imports_granularity` and `group_imports`, which stable rustfmt ignores *without saying so*, so
   formatting on stable and on nightly disagree and fight each other.
 - **Node** — the version is in `site/.node-version`.
-- **Docker** — for Postgres and MinIO. You can point at your own instead; see below.
+- **Docker** — for Postgres and RustFS. You can point at your own instead; see below.
 - **[`just`](https://github.com/casey/just)** — optional, but every command below has a recipe.
 
 There is no MySQL and no C++ connector. That requirement, along with the Node 16 and the `.env` file
@@ -19,7 +19,7 @@ this document used to describe, predates the 2.0 rewrite by several years.
 just services-up
 ```
 
-That starts MinIO and creates the test bucket. Postgres sits behind a profile, because
+That starts RustFS and creates the test bucket. Postgres sits behind a profile, because
 `nr_tests.env` points at `localhost:5432` and plenty of people already run one there — a second
 would just fail to bind the port. If you need one:
 

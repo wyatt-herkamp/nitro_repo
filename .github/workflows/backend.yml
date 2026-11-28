@@ -30,15 +30,15 @@ jobs:
         uses: Swatinem/rust-cache@v2
       - name: Start backing services
         # The same compose file developers use, so a passing local run means the same thing here.
-        # The daemons are waited on for health; `minio-bucket` is a one-shot that creates the test
+        # The daemons are waited on for health; `rustfs-bucket` is a one-shot that creates the test
         # bucket and exits, which `--wait` would report as a failed service, so it runs separately
         # in the foreground and its exit code is the step's.
         run: |
-          docker compose -f docker-compose.dev.yml --profile postgres up -d --wait postgres minio
-          docker compose -f docker-compose.dev.yml up --exit-code-from minio-bucket minio-bucket
+          docker compose -f docker-compose.dev.yml --profile postgres up -d --wait postgres rustfs
+          docker compose -f docker-compose.dev.yml up --exit-code-from rustfs-bucket rustfs-bucket
       - name: Test
         # The storage suite skips a backend whose service is unreachable, so a developer without a
-        # MinIO is not blocked by a failure in something they are not working on. The services are
+        # RustFS is not blocked by a failure in something they are not working on. The services are
         # up here, so make a skip an error instead — otherwise a broken backend passes silently.
         run: cargo test --all
         env:

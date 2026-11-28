@@ -1,5 +1,5 @@
 # Build Frontend
-FROM node:22-bookworm-slim AS frontend
+FROM node:26-trixie-slim AS frontend
 COPY ./site /home/frontend
 WORKDIR /home/frontend
 RUN npm install

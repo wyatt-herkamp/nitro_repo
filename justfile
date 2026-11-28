@@ -11,11 +11,11 @@ fmt:
 fmt-check:
     cargo +nightly fmt --all --check
 
-# MinIO, for the S3 storage tests. Postgres is behind a `postgres` profile because most
+# RustFS, for the S3 storage tests. Postgres is behind a `postgres` profile because most
 # developers already have one on 5432; add `--profile postgres` if you do not.
 services-up:
-    docker compose -f docker-compose.dev.yml up -d --wait minio
-    docker compose -f docker-compose.dev.yml up --exit-code-from minio-bucket minio-bucket
+    docker compose -f docker-compose.dev.yml up -d --wait rustfs
+    docker compose -f docker-compose.dev.yml up --exit-code-from rustfs-bucket rustfs-bucket
 services-down:
     docker compose -f docker-compose.dev.yml down
 

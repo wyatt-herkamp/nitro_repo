@@ -137,10 +137,9 @@ pgsmith = { git = "https://github.com/wyatt-herkamp/pgsmith.git", rev = "465096c
 version = "0.9"
 default-features = false
 features = [
-  # 0.9 removed the combined runtime+TLS features. `tls-rustls` aliases `tls-rustls-ring-webpki`,
-  # which is what 0.8's `runtime-tokio-rustls` resolved to, so Postgres TLS behaviour is unchanged.
+  # aws-lc-rs to match reqwest and the AWS SDK; mixing in ring would compile two crypto providers.
   "runtime-tokio",
-  "tls-rustls",
+  "tls-rustls-aws-lc-rs",
   "macros",
   "postgres",
   "json",
@@ -149,12 +148,10 @@ features = [
   "migrate",
 ]
 [workspace.dependencies.reqwest]
-version = "0.13"
-# 0.13 renamed `rustls-tls` to `rustls` and stopped implying a trust store with it. The certificate
-# source is now an explicit choice: `rustls-native-certs` reads the OS store, which is what an
-# artifact proxy behind a corporate CA needs — `webpki-roots` would only trust public roots and
-# would fail against an internal mirror.
-features = ["stream", "http2", "json", "rustls", "rustls-native-certs"]
+version = "0.13.5"
+# `rustls` verifies through `rustls-platform-verifier`, which trusts the OS store. An artifact proxy
+# behind a corporate CA needs that — bundled public roots would fail against an internal mirror.
+features = ["stream", "http2", "json", "rustls"]
 default-features = false
 [workspace.lints.rust]
 async_fn_in_trait = "allow"

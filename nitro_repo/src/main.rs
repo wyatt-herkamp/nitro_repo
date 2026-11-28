@@ -79,8 +79,7 @@ enum SubCommands {
     },
 }
 fn main() -> anyhow::Result<()> {
-    // For Some Reason Lettre fails if this is not installed
-    if rustls::crypto::ring::default_provider()
+    if rustls::crypto::aws_lc_rs::default_provider()
         .install_default()
         .is_err()
     {
