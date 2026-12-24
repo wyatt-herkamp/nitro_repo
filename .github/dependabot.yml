@@ -1,3 +1,4 @@
+version: 2
 updates:
   - package-ecosystem: "cargo"
     directory: "/"
@@ -12,26 +13,27 @@ updates:
           - "patch"
           - "minor"
   - package-ecosystem: "npm"
-    directory: "/site"
+    directories:
+      - "/site"
+      - "/docs"
     schedule:
       interval: "weekly"
     groups:
-      minor-and-patch:
+      frontend-minor-and-patch:
         applies-to: version-updates
         patterns:
-            - "*"
+          - "*"
         update-types:
           - "patch"
           - "minor"
-  - package-ecosystem: "npm"
-    directory: "/docs"
-    schedule:
-      interval: "weekly"
-    groups:
-      minor-and-patch:
-        applies-to: version-updates
+      frontend-security:
+        applies-to: security-updates
         patterns:
-            - "*"
-        update-types:
-          - "patch"
-          - "minor"
+          - "*"
+    ignore:
+      # typescript-eslint and openapi-typescript do not accept newer TypeScript majors.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # Vite's peer range only accepts Sass 1.x.
+      - dependency-name: "sass"
+        update-types: ["version-update:semver-major"]
