@@ -149,6 +149,6 @@ workspace = true
 [build-dependencies]
 zip = { version = "9" }
 
-walkdir = "2"
+walkdir = "3"
 anyhow = "1.0"
 camino = "1.2"
