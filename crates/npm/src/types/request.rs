@@ -557,7 +557,7 @@ pub mod tests {
         use crate::types::NPMPackageName;
 
         for name in ["@nr/mylib", "mylib", "@babel/core"] {
-            let published = NPMPackageName::try_from(name).unwrap().to_string();
+            let published = name.parse::<NPMPackageName>().unwrap().to_string();
             let requested = match GetPath::try_from(StoragePath::from(name)).unwrap() {
                 GetPath::GetPackageInfo { name } => name,
                 other => panic!("`{name}` parsed as {other:?}"),

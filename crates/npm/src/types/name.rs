@@ -1,4 +1,4 @@
-use std::fmt::Display;
+use std::{fmt::Display, str::FromStr};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -142,9 +142,9 @@ impl TryFrom<String> for NPMPackageName {
         }
     }
 }
-impl TryFrom<&str> for NPMPackageName {
-    type Error = InvalidNPMPackageName;
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+impl FromStr for NPMPackageName {
+    type Err = InvalidNPMPackageName;
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         NPMPackageName::try_from(value.to_owned())
     }
 }
@@ -168,6 +168,8 @@ impl<'de> Deserialize<'de> for NPMPackageName {
 
 #[cfg(test)]
 pub mod tests {
+    use std::str::FromStr;
+
     use pretty_assertions::assert_eq;
 
     use super::NPMPackageName;
@@ -203,7 +205,7 @@ pub mod tests {
             ),
         ];
         for (package, expected) in valid {
-            let parsed = NPMPackageName::try_from(package)
+            let parsed = NPMPackageName::from_str(package)
                 .unwrap_or_else(|err| panic!("Failed to parse `{package}`: {err}"));
             assert_eq!(parsed, expected);
         }
@@ -214,7 +216,7 @@ pub mod tests {
     #[test]
     pub fn scoped_name_round_trips() {
         for name in ["@scope/test", "test", "lodash.merge", "@a/b"] {
-            let parsed = NPMPackageName::try_from(name).unwrap();
+            let parsed = NPMPackageName::from_str(name).unwrap();
             assert_eq!(parsed.to_string(), name, "`{name}` did not round trip");
             assert_eq!(
                 serde_json::to_value(&parsed).unwrap(),
@@ -225,7 +227,7 @@ pub mod tests {
 
     #[test]
     pub fn scope_excludes_the_at_sign() {
-        let parsed = NPMPackageName::try_from("@scope/test").unwrap();
+        let parsed = NPMPackageName::from_str("@scope/test").unwrap();
         assert_eq!(parsed.scope.as_deref(), Some("scope"));
         assert_eq!(parsed.unscoped_name(), "test");
     }
@@ -247,11 +249,11 @@ pub mod tests {
         ];
         for name in invalid {
             assert!(
-                NPMPackageName::try_from(name).is_err(),
+                NPMPackageName::from_str(name).is_err(),
                 "`{name}` was accepted but is not a legal npm name"
             );
         }
         let too_long = "a".repeat(215);
-        assert!(NPMPackageName::try_from(too_long.as_str()).is_err());
+        assert!(NPMPackageName::from_str(too_long.as_str()).is_err());
     }
 }

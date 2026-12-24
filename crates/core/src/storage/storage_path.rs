@@ -50,10 +50,10 @@ impl PartialEq<str> for StoragePathComponent {
         self.0 == other
     }
 }
-impl TryFrom<&str> for StoragePathComponent {
-    type Error = InvalidStoragePath;
+impl FromStr for StoragePathComponent {
+    type Err = InvalidStoragePath;
     #[instrument]
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         if !Self::is_valid_component(value) {
             return Err(InvalidStoragePath::InvalidComponent(value.to_owned()));
         }
@@ -164,7 +164,7 @@ impl StoragePath {
             .split('/')
             // A leading/trailing/doubled slash is normal in a URL and carries no meaning here.
             .filter(|segment| !segment.is_empty())
-            .map(StoragePathComponent::try_from)
+            .map(StoragePathComponent::from_str)
             .collect::<Result<Vec<_>, _>>()?;
         Ok(StoragePath {
             components,
