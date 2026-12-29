@@ -18,7 +18,7 @@
     "export-openapi": "cargo run --quiet --manifest-path ../Cargo.toml -p nitro_repo -- export open-api openapi.json"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^6.0.0",
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@formkit/auto-animate": "^0.11.0",
     "@fortawesome/fontawesome-svg-core": "^7.3.1",
